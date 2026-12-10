@@ -1,0 +1,72 @@
+name: CI and deployment
+
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+    inputs:
+      app:
+        description: App to deploy
+        type: choice
+        required: true
+        options:
+          - dashboard
+
+permissions:
+  contents: read
+
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+      - name: Build and smoke test
+        run: |
+          set -euo pipefail
+          trap 'docker compose -p holly-ci down' EXIT
+          docker compose -p holly-ci config -q
+          docker compose -p holly-ci up -d --build
+          curl --fail --silent --show-error --retry 10 --retry-delay 1 --retry-all-errors \
+            http://127.0.0.1:8080/ | grep -q '<title>Holly</title>'
+
+  deploy:
+    if: github.event_name == 'workflow_dispatch' && github.ref == format('refs/heads/{0}', github.event.repository.default_branch)
+    needs: validate
+    runs-on: ubuntu-latest
+    environment: production
+    concurrency:
+      group: holly-production
+      cancel-in-progress: false
+    permissions:
+      contents: read
+      id-token: write
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+      - name: Connect to tailnet
+        uses: tailscale/github-action@064b10558093f38325e838ddea35486bdc6b1d5c # v4
+        with:
+          oauth-client-id: ${{ secrets.TS_OAUTH_CLIENT_ID }}
+          audience: ${{ secrets.TS_AUDIENCE }}
+          tags: tag:holly-ci
+          ping: ${{ secrets.DEPLOY_HOST }}
+          use-cache: 'false'
+      - name: Deploy selected app
+        env:
+          APP: ${{ inputs.app }}
+          DEPLOY_HOST: ${{ secrets.DEPLOY_HOST }}
+          DEPLOY_USER: ${{ secrets.DEPLOY_USER }}
+          SSH_PRIVATE_KEY: ${{ secrets.SSH_PRIVATE_KEY }}
+          SSH_KNOWN_HOSTS: ${{ secrets.SSH_KNOWN_HOSTS }}
+        run: |
+          set -euo pipefail
+          case "$APP" in dashboard) ;; *) echo "Unknown app" >&2; exit 1 ;; esac
+          [[ "$DEPLOY_HOST" =~ ^[a-zA-Z0-9.-]+$ && "$DEPLOY_USER" =~ ^[a-z_][a-z0-9_-]*$ ]]
+          install -d -m 700 ~/.ssh
+          printf '%s\n' "$SSH_PRIVATE_KEY" > ~/.ssh/id_ed25519
+          printf '%s\n' "$SSH_KNOWN_HOSTS" > ~/.ssh/known_hosts
+          chmod 600 ~/.ssh/id_ed25519 ~/.ssh/known_hosts
+          ssh_opts=(-o BatchMode=yes -o StrictHostKeyChecking=yes -o ConnectTimeout=15)
+          target="$DEPLOY_USER@$DEPLOY_HOST"
+          ssh "${ssh_opts[@]}" "$target" 'mkdir -p "$HOME/holly"'
+          tar -czf - compose.yaml "$APP" | ssh "${ssh_opts[@]}" "$target" 'tar -xzf - -C "$HOME/holly"'
+          ssh "${ssh_opts[@]}" "$target" "cd \"\$HOME/holly\" && docker compose -p holly up -d --build --no-deps $APP"
