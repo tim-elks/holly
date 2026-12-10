@@ -78,6 +78,12 @@ Port 8081 is local to the Linux host. To access it remotely, use an SSH tunnel
 over the tailnet rather than publishing it publicly. Avoid `down -v` on
 production: it removes project volumes.
 
+Use [uv](https://docs.astral.sh/uv/) for Python app and agent dependencies.
+For a new Python service, initialize its project with `uv init`, add dependencies
+with `uv add`, and commit its `pyproject.toml` and `uv.lock`. Use
+`uv sync --locked` in development and builds so they use the committed lockfile.
+The current dashboard is static and has no Python dependencies.
+
 For each new app, add a separate Compose service and a same-named build context
 directory, add its service name to both the workflow choice and deploy
 allowlist, and link it from the dashboard. Limit CPU and memory so development
