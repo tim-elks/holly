@@ -27,6 +27,7 @@ Holly is a private, self-hosted household dashboard.
 - Follow existing Pydantic/FastAPI/SQLite patterns.
 - Keep `compose.yaml`, CI allowlists, and deployment choices consistent.
 - Avoid adding LLM queues or agent infrastructure until durability, retries, cancellation, monitoring, and spend limits exist.
+- The server will be a linux machine with 16GB RAM and a Titan X Nvidia GPU with 12GB VRAM
 
 ## Validation
 - API: `cd api && uv sync --locked && uv run pytest -q`

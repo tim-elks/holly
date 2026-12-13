@@ -15,6 +15,9 @@
     h1 { margin-bottom: 0; }
     main { margin-top: 2rem; }
     section { border: 1px solid; border-radius: 0.75rem; padding: 1rem 1.25rem; }
+    #rag-chat { display: grid; gap: .75rem; }
+    #rag-answer { white-space: pre-wrap; }
+    #rag-message { min-height: 5rem; }
   </style>
 </head>
 <body>
@@ -28,6 +31,18 @@
       <p id="api-status">Loading status...</p>
       <ul id="agents">
       </ul>
+    </section>
+    <section id="rag-chat">
+      <h2>Appliance manuals</h2>
+      <label for="rag-url">PDF URL</label>
+      <input id="rag-url" type="url" placeholder="https://example.com/manual.pdf">
+      <button id="rag-ingest" type="button">Index PDF</button>
+      <label for="rag-message">Ask a question</label>
+      <textarea id="rag-message" placeholder="How do I reset this appliance?"></textarea>
+      <button id="rag-send" type="button">Ask Holly</button>
+      <p id="rag-status" aria-live="polite"></p>
+      <div id="rag-answer"></div>
+      <ul id="rag-sources"></ul>
     </section>
   </main>
   <script>
@@ -64,6 +79,49 @@
     }
 
     loadStatus();
+
+    document.querySelector('#rag-ingest').addEventListener('click', async () => {
+      const status = document.querySelector('#rag-status');
+      const url = document.querySelector('#rag-url').value.trim();
+      if (!url) return;
+      status.textContent = 'Starting PDF ingestion...';
+      try {
+        const response = await fetch('/rag/ingest', {
+          method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify({url})
+        });
+        if (!response.ok) throw new Error(await response.text());
+        status.textContent = 'PDF accepted; indexing in the background.';
+      } catch (error) {
+        status.textContent = 'Could not start ingestion.';
+      }
+    });
+
+    document.querySelector('#rag-send').addEventListener('click', async () => {
+      const status = document.querySelector('#rag-status');
+      const answer = document.querySelector('#rag-answer');
+      const sources = document.querySelector('#rag-sources');
+      const message = document.querySelector('#rag-message').value.trim();
+      if (!message) return;
+      status.textContent = 'Searching the manuals...';
+      answer.textContent = '';
+      sources.replaceChildren();
+      try {
+        const response = await fetch('/rag/chat', {
+          method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify({message})
+        });
+        if (!response.ok) throw new Error(await response.text());
+        const result = await response.json();
+        answer.textContent = result.answer;
+        status.textContent = result.grounded ? 'Answer grounded in indexed documents.' : 'No reliable grounding found.';
+        for (const source of result.sources) {
+          const item = document.createElement('li');
+          item.textContent = `${source.url} — page ${source.page}`;
+          sources.append(item);
+        }
+      } catch (error) {
+        status.textContent = 'RAG service unavailable.';
+      }
+    });
   </script>
 </body>
 </html>

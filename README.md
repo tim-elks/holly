@@ -31,7 +31,7 @@ Pushes and pull requests build and smoke-test the dashboard and core API, and ru
 to the default branch and run **CI and deployment** using **Run workflow**,
 choosing the app. Only the default branch can deploy, validation must pass, and
 production deployments are serialized. Deploying a service uses Compose
-`--no-deps`, so it does not restart other services. `dashboard` and `api` are
+`--no-deps`, so it does not restart other services. `dashboard`, `api`, and `rag` are
 the current deployable apps.
 
 Before the first deployment:
@@ -109,7 +109,9 @@ Use [uv](https://docs.astral.sh/uv/) for Python app and agent dependencies.
 For a new Python service, initialize its project with `uv init`, add dependencies
 with `uv add`, and commit its `pyproject.toml` and `uv.lock`. Use
 `uv sync --locked` in development and builds so they use the committed lockfile.
-The dashboard is static and is proxied together with the FastAPI core API. The API uses uv and SQLite persisted in the project-scoped `api-data` volume.
+The dashboard is static and is proxied together with the FastAPI core API. The API uses uv and SQLite persisted in the project-scoped `api-data` volume. The appliance RAG service uses uv, FastAPI and Chroma persisted in the project-scoped `rag-data` volume. Its dashboard routes are `/rag/`; ingest public PDF URLs through `POST /rag/ingest` and chat through `POST /rag/chat`. Configure Bedrock credentials separately and set the configured region/project data-retention mode to `none` before production use.
+
+To migrate RAG Chroma data to the production host, first stop the dev RAG service, export with `python rag/scripts/migrate_chroma.py export <dev-data> <archive.tar.gz>`, verify the `.sha256` sidecar, transfer both by SSH/Tailscale, and import with `python rag/scripts/migrate_chroma.py import <archive.tar.gz> <production-data>`. Quiesce writes during export and keep the existing production data backup until the `/rag/health` and retrieval smoke test pass.
 
 For each new app, add a separate Compose service and a same-named build context
 directory, add its service name to both the workflow choice and deploy
