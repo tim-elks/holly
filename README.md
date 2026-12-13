@@ -27,12 +27,12 @@ with the notifier service.
 
 ## CI and deployment
 
-Pushes and pull requests build and smoke-test the dashboard. To deploy, merge
+Pushes and pull requests build and smoke-test the dashboard and core API, and run the API pytest suite. To deploy, merge
 to the default branch and run **CI and deployment** using **Run workflow**,
 choosing the app. Only the default branch can deploy, validation must pass, and
 production deployments are serialized. Deploying a service uses Compose
-`--no-deps`, so it does not restart other services. Currently `dashboard` is
-the only deployable app.
+`--no-deps`, so it does not restart other services. `dashboard` and `api` are
+the current deployable apps.
 
 Before the first deployment:
 
@@ -65,6 +65,30 @@ images. Review and update the pinned Actions and base image regularly. If a
 deployment fails, existing unrelated services keep running; revert the faulty
 change on the default branch and redeploy the affected app.
 
+## Core API
+
+The `api` service has no public host port; the dashboard proxies `/api/` to it
+over the private Compose network. Its SQLite database is stored at
+`/data/holly.db` in the project-scoped `api-data` volume. Back up this volume
+before upgrades or destructive maintenance. Do not use `docker compose down -v`
+in production because that removes API data.
+
+Run the API tests and development stack from the repository root:
+
+```sh
+cd api
+uv sync --locked
+uv run pytest -q
+cd ..
+HOLLY_BIND_PORT=8081 docker compose -p holly-dev up -d --build
+curl http://127.0.0.1:8081/api/health
+```
+
+The API exposes `/health`, `/status`, `/agents`, and mutation routes under
+`/agents/{id}`. The dashboard presents agent status through these same-origin
+`/api/` routes. The API registry has no authentication of its own, so keep host
+ports and tailnet access restricted.
+
 ## Development and future workloads
 
 Work in a separate checkout, not the deployment user's `~/holly` directory.
@@ -85,7 +109,7 @@ Use [uv](https://docs.astral.sh/uv/) for Python app and agent dependencies.
 For a new Python service, initialize its project with `uv init`, add dependencies
 with `uv add`, and commit its `pyproject.toml` and `uv.lock`. Use
 `uv sync --locked` in development and builds so they use the committed lockfile.
-The current dashboard is static and has no Python dependencies.
+The dashboard is static and is proxied together with the FastAPI core API. The API uses uv and SQLite persisted in the project-scoped `api-data` volume.
 
 For each new app, add a separate Compose service and a same-named build context
 directory, add its service name to both the workflow choice and deploy

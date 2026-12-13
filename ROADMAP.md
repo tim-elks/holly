@@ -18,7 +18,7 @@ notifier or DB yet. Dev uses `-p holly-dev` on port 8081 (see README).
 
 ## Phases
 1. [x] Dashboard PWA: manifest, icons, service worker, CI checks.
-2. [ ] Core `api` service (FastAPI + uv): DB on a named volume, agent registry, health/status endpoints; dashboard consumes it.
+2. [x] Core `api` service (FastAPI + uv): DB on a named volume, agent registry, health/status endpoints; dashboard consumes it.
 2b. [ ] AWS foundation: IaC for Secrets Manager, IAM Roles Anywhere + per-app roles, KMS, budget alarms; shared cached secrets helper (never log secrets).
 3. [ ] `notifier` service: Telegram + web push; agents post events to it internally.
 4. [ ] Task runner: durable queue, checkpointing, retries, cancellation, spend limits, resource limits.
