@@ -4,7 +4,10 @@ A self-hosted family dashboard and household command centre with an IQ of 6,000 
 Holly currently provides a small dashboard and a deployment foundation, not an
 LLM, agent scheduler, task queue, or live app-status monitor. Add links to
 `dashboard/index.html` as household apps become available. Safari on iPhone,
-iPad and Mac can open the dashboard and add it to the Home Screen.
+iPad and Mac can open the dashboard and add it to the Home Screen. It is an
+installable PWA (manifest, icons and an offline-fallback service worker); it
+needs HTTPS, which `tailscale serve` provides. Push notifications will arrive
+with the notifier service.
 
 ## Host and private access
 
