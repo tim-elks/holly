@@ -3,125 +3,707 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="color-scheme" content="light dark">
-  <meta name="theme-color" content="#4f46e5">
+  <meta name="color-scheme" content="light">
+  <meta name="theme-color" content="#173c34">
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-title" content="Holly">
   <link rel="manifest" href="/manifest.webmanifest">
   <link rel="apple-touch-icon" href="/icons/apple-touch-icon.png">
   <title>Holly</title>
   <style>
-    body { font: 1.1rem/1.5 system-ui, sans-serif; max-width: 46rem; margin: auto; padding: 2rem 1rem; }
-    h1 { margin-bottom: 0; }
-    main { margin-top: 2rem; }
-    section { border: 1px solid; border-radius: 0.75rem; padding: 1rem 1.25rem; }
-    #rag-chat { display: grid; gap: .75rem; }
-    #rag-answer { white-space: pre-wrap; }
-    #rag-message { min-height: 5rem; }
+    :root {
+      color-scheme: light;
+      --canvas: #f6f3ed;
+      --surface: #fffdf8;
+      --surface-muted: #eeebe3;
+      --ink: #173c34;
+      --ink-soft: #5e6f68;
+      --line: #dcd8cd;
+      --green: #176b57;
+      --green-dark: #0f5344;
+      --green-soft: #dcece4;
+      --berry: #a84b67;
+      --berry-soft: #f2dde4;
+      --amber: #9a6415;
+      --amber-soft: #f6e8c8;
+      --shadow: 0 18px 50px rgb(24 53 44 / 8%);
+      font-family: ui-sans-serif, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+    }
+
+    * { box-sizing: border-box; }
+    html { scroll-behavior: smooth; }
+    body {
+      margin: 0;
+      min-width: 20rem;
+      min-height: 100vh;
+      background:
+        radial-gradient(circle at 8% 0%, rgb(168 75 103 / 9%), transparent 25rem),
+        radial-gradient(circle at 95% 8%, rgb(23 107 87 / 10%), transparent 28rem),
+        var(--canvas);
+      color: var(--ink);
+      font-size: 1rem;
+      line-height: 1.55;
+    }
+    button, input, textarea { font: inherit; }
+    button, a { -webkit-tap-highlight-color: transparent; }
+    a { color: inherit; }
+    button { cursor: pointer; }
+    button:disabled { cursor: wait; opacity: .65; }
+    :focus-visible { outline: 3px solid rgb(168 75 103 / 30%); outline-offset: 3px; }
+    .skip-link {
+      position: fixed;
+      top: .75rem;
+      left: .75rem;
+      z-index: 10;
+      padding: .7rem 1rem;
+      border-radius: .6rem;
+      background: var(--ink);
+      color: white;
+      transform: translateY(-150%);
+    }
+    .skip-link:focus { transform: translateY(0); }
+
+    .app-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 1rem;
+      width: min(100% - 2rem, 72rem);
+      margin: 0 auto;
+      padding: 1.25rem 0;
+    }
+    .brand { display: flex; align-items: center; gap: .75rem; text-decoration: none; }
+    .brand-mark {
+      display: grid;
+      width: 2.75rem;
+      height: 2.75rem;
+      place-items: center;
+      border-radius: .9rem;
+      background: var(--green);
+      color: white;
+      box-shadow: 0 8px 20px rgb(23 107 87 / 20%);
+      font-family: Georgia, serif;
+      font-size: 1.75rem;
+      font-weight: 700;
+    }
+    .brand-name { display: block; font-family: Georgia, serif; font-size: 1.4rem; font-weight: 700; line-height: 1; }
+    .brand-note { display: block; margin-top: .25rem; color: var(--ink-soft); font-size: .75rem; }
+    .header-status {
+      display: flex;
+      align-items: center;
+      gap: .55rem;
+      padding: .5rem .75rem;
+      border: 1px solid var(--line);
+      border-radius: 999px;
+      background: rgb(255 253 248 / 75%);
+      color: var(--ink-soft);
+      font-size: .82rem;
+      font-weight: 700;
+      white-space: nowrap;
+      backdrop-filter: blur(12px);
+    }
+    .status-dot { width: .55rem; height: .55rem; border-radius: 50%; background: #9a9f9c; }
+    .status-dot.healthy { background: #2c936f; box-shadow: 0 0 0 .24rem rgb(44 147 111 / 12%); }
+    .status-dot.degraded, .status-dot.unknown { background: #d58b28; box-shadow: 0 0 0 .24rem rgb(213 139 40 / 12%); }
+    .status-dot.offline { background: #b84e65; box-shadow: 0 0 0 .24rem rgb(184 78 101 / 12%); }
+
+    main { width: min(100% - 2rem, 72rem); margin: 0 auto; padding: 1rem 0 4rem; }
+    .hero {
+      position: relative;
+      overflow: hidden;
+      display: grid;
+      grid-template-columns: minmax(0, 1.35fr) minmax(16rem, .65fr);
+      gap: 2rem;
+      align-items: end;
+      padding: clamp(1.5rem, 4vw, 3.5rem);
+      border-radius: 2rem;
+      background: var(--ink);
+      color: #fffdf8;
+      box-shadow: var(--shadow);
+    }
+    .hero::after {
+      position: absolute;
+      right: -4rem;
+      bottom: -8rem;
+      width: 22rem;
+      height: 22rem;
+      border: 1px solid rgb(255 255 255 / 12%);
+      border-radius: 50%;
+      box-shadow: 0 0 0 2.5rem rgb(255 255 255 / 3%), 0 0 0 5rem rgb(255 255 255 / 2%);
+      content: "";
+    }
+    .eyebrow {
+      margin: 0 0 .65rem;
+      color: var(--berry);
+      font-size: .73rem;
+      font-weight: 800;
+      letter-spacing: .13em;
+      text-transform: uppercase;
+    }
+    .hero .eyebrow { color: #f0b8c9; }
+    h1, h2, h3, p { margin-top: 0; }
+    h1 {
+      max-width: 13ch;
+      margin-bottom: 1rem;
+      font-family: Georgia, "Times New Roman", serif;
+      font-size: clamp(2.6rem, 6vw, 5.25rem);
+      font-weight: 500;
+      letter-spacing: -.055em;
+      line-height: .98;
+    }
+    .hero-copy { max-width: 38rem; margin-bottom: 0; color: #c9d9d3; font-size: 1.05rem; }
+    .hero-summary {
+      position: relative;
+      z-index: 1;
+      padding: 1.25rem;
+      border: 1px solid rgb(255 255 255 / 14%);
+      border-radius: 1.25rem;
+      background: rgb(255 255 255 / 7%);
+      backdrop-filter: blur(8px);
+    }
+    .hero-summary-label { margin-bottom: .2rem; color: #a9c1b8; font-size: .75rem; font-weight: 800; letter-spacing: .08em; text-transform: uppercase; }
+    .hero-summary-value { margin: 0; font-family: Georgia, serif; font-size: 1.6rem; line-height: 1.2; }
+    .hero-summary-detail { margin: .5rem 0 0; color: #c9d9d3; font-size: .85rem; }
+
+    .section-heading { display: flex; align-items: end; justify-content: space-between; gap: 1rem; margin: 3rem 0 1rem; }
+    .section-heading h2 { margin: 0; font-family: Georgia, serif; font-size: clamp(1.75rem, 4vw, 2.35rem); font-weight: 500; letter-spacing: -.03em; }
+    .section-heading p { max-width: 35rem; margin: .3rem 0 0; color: var(--ink-soft); }
+    .text-button {
+      border: 0;
+      background: transparent;
+      color: var(--green);
+      padding: .5rem 0;
+      font-weight: 750;
+    }
+
+    .overview-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 1rem; }
+    .metric-card {
+      padding: 1.35rem;
+      border: 1px solid var(--line);
+      border-radius: 1.25rem;
+      background: rgb(255 253 248 / 82%);
+      box-shadow: 0 8px 30px rgb(23 60 52 / 4%);
+    }
+    .metric-top { display: flex; align-items: center; justify-content: space-between; gap: 1rem; margin-bottom: 1.3rem; }
+    .metric-icon, .app-icon {
+      display: grid;
+      width: 2.65rem;
+      height: 2.65rem;
+      place-items: center;
+      border-radius: .85rem;
+      background: var(--green-soft);
+      color: var(--green-dark);
+    }
+    .metric-icon svg, .app-icon svg { width: 1.3rem; height: 1.3rem; }
+    .metric-value { margin-bottom: .15rem; font-family: Georgia, serif; font-size: 2rem; font-weight: 700; line-height: 1; }
+    .metric-label { margin: 0; color: var(--ink-soft); font-size: .88rem; }
+
+    .badge {
+      display: inline-flex;
+      align-items: center;
+      gap: .4rem;
+      padding: .25rem .55rem;
+      border-radius: 999px;
+      background: var(--surface-muted);
+      color: var(--ink-soft);
+      font-size: .72rem;
+      font-weight: 800;
+      letter-spacing: .02em;
+      text-transform: uppercase;
+    }
+    .badge.healthy { background: var(--green-soft); color: var(--green-dark); }
+    .badge.degraded, .badge.unknown { background: var(--amber-soft); color: #795017; }
+    .badge.offline { background: var(--berry-soft); color: #8b3b53; }
+
+    .apps-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1rem; }
+    .app-card, .manuals-card {
+      border: 1px solid var(--line);
+      border-radius: 1.5rem;
+      background: var(--surface);
+      box-shadow: var(--shadow);
+    }
+    .app-card { padding: 1.4rem; }
+    .app-card-header { display: flex; align-items: flex-start; justify-content: space-between; gap: 1rem; }
+    .app-card h3 { margin: 1rem 0 .35rem; font-size: 1.15rem; }
+    .app-card p { color: var(--ink-soft); font-size: .9rem; }
+    .app-card-link { display: inline-flex; align-items: center; gap: .4rem; margin-top: .4rem; color: var(--green); font-size: .9rem; font-weight: 800; text-decoration: none; }
+    .agents-list { display: grid; gap: .8rem; margin: 1.15rem 0 0; padding: 0; list-style: none; }
+    .agent-row { display: flex; align-items: center; justify-content: space-between; gap: 1rem; padding-top: .8rem; border-top: 1px solid var(--line); }
+    .agent-name { display: block; font-size: .9rem; font-weight: 750; }
+    .agent-detail { display: block; margin-top: .1rem; color: var(--ink-soft); font-size: .78rem; }
+    .empty-message { margin: 1rem 0 0; padding: 1rem; border-radius: .9rem; background: var(--surface-muted); color: var(--ink-soft); font-size: .88rem; }
+
+    .manuals-card { overflow: hidden; }
+    .manuals-intro { display: grid; grid-template-columns: auto 1fr; gap: 1rem; align-items: start; padding: 1.5rem; border-bottom: 1px solid var(--line); background: linear-gradient(120deg, #f9f5ec, #eef5ef); }
+    .manuals-intro .app-icon { width: 3rem; height: 3rem; background: white; }
+    .manuals-intro h2 { margin-bottom: .25rem; font-family: Georgia, serif; font-size: 1.7rem; font-weight: 500; }
+    .manuals-intro p { max-width: 43rem; margin: 0; color: var(--ink-soft); }
+    .manuals-workspace { display: grid; grid-template-columns: minmax(15rem, .75fr) minmax(0, 1.25fr); }
+    .ingest-panel, .question-panel { padding: clamp(1.25rem, 3vw, 2rem); }
+    .ingest-panel { border-right: 1px solid var(--line); background: #fbf9f3; }
+    .panel-number { display: block; margin-bottom: .75rem; color: var(--berry); font-size: .72rem; font-weight: 850; letter-spacing: .12em; text-transform: uppercase; }
+    .panel-title { margin-bottom: .35rem; font-size: 1.05rem; }
+    .panel-help { margin-bottom: 1.25rem; color: var(--ink-soft); font-size: .85rem; }
+    label { display: block; margin-bottom: .4rem; font-size: .82rem; font-weight: 800; }
+    input, textarea {
+      width: 100%;
+      border: 1px solid #cfcabd;
+      border-radius: .8rem;
+      background: white;
+      color: var(--ink);
+      transition: border-color .16s ease, box-shadow .16s ease;
+    }
+    input { min-height: 3rem; padding: .7rem .85rem; }
+    textarea { min-height: 8.5rem; resize: vertical; padding: .85rem; }
+    input:hover, textarea:hover { border-color: #afa99b; }
+    input:focus, textarea:focus { border-color: var(--green); outline: none; box-shadow: 0 0 0 4px rgb(23 107 87 / 11%); }
+    ::placeholder { color: #92978f; }
+    .primary-button {
+      display: inline-flex;
+      min-height: 3rem;
+      align-items: center;
+      justify-content: center;
+      gap: .5rem;
+      border: 0;
+      border-radius: .8rem;
+      padding: .72rem 1rem;
+      background: var(--green);
+      color: white;
+      font-weight: 800;
+      box-shadow: 0 8px 18px rgb(23 107 87 / 15%);
+    }
+    .primary-button:hover:not(:disabled) { background: var(--green-dark); }
+    .full-width { width: 100%; margin-top: .75rem; }
+    .form-status { min-height: 1.4rem; margin: .8rem 0 0; color: var(--ink-soft); font-size: .82rem; }
+    .form-status.error { color: #9b3854; }
+    .form-status.success { color: var(--green-dark); }
+    .answer-shell { margin-top: 1.25rem; padding-top: 1.25rem; border-top: 1px solid var(--line); }
+    .answer-shell[hidden] { display: none; }
+    .answer-label { margin-bottom: .6rem; color: var(--berry); font-size: .72rem; font-weight: 850; letter-spacing: .1em; text-transform: uppercase; }
+    .answer-text { margin-bottom: 1rem; white-space: pre-wrap; }
+    .sources-heading { margin-bottom: .5rem; font-size: .78rem; }
+    .sources-list { display: grid; gap: .4rem; margin: 0; padding-left: 1.2rem; color: var(--ink-soft); font-size: .8rem; overflow-wrap: anywhere; }
+    .sources-list a { text-decoration-color: rgb(23 107 87 / 35%); text-underline-offset: .15em; }
+
+    footer { display: flex; justify-content: space-between; gap: 1rem; width: min(100% - 2rem, 72rem); margin: 0 auto; padding: 1.25rem 0 calc(1.25rem + env(safe-area-inset-bottom)); border-top: 1px solid var(--line); color: var(--ink-soft); font-size: .78rem; }
+    @keyframes pulse { 50% { opacity: .5; } }
+    .is-loading { animation: pulse 1.2s ease-in-out infinite; }
+
+    @media (max-width: 48rem) {
+      .hero { grid-template-columns: 1fr; }
+      .hero-summary { max-width: 28rem; }
+      .overview-grid { grid-template-columns: 1fr 1fr; }
+      .metric-card:first-child { grid-column: 1 / -1; }
+      .apps-grid, .manuals-workspace { grid-template-columns: 1fr; }
+      .ingest-panel { border-right: 0; border-bottom: 1px solid var(--line); }
+    }
+    @media (max-width: 30rem) {
+      .app-header { padding-top: max(.9rem, env(safe-area-inset-top)); }
+      .brand-note { display: none; }
+      .header-status { padding-inline: .6rem; }
+      main { padding-top: .35rem; }
+      .hero { border-radius: 1.5rem; padding: 1.5rem; }
+      .overview-grid { grid-template-columns: 1fr; }
+      .metric-card:first-child { grid-column: auto; }
+      .section-heading { align-items: start; }
+      .section-heading .text-button { flex: 0 0 auto; }
+      footer { flex-direction: column; gap: .25rem; }
+    }
+    @media (prefers-reduced-motion: reduce) {
+      html { scroll-behavior: auto; }
+      *, *::before, *::after { animation-duration: .01ms !important; animation-iteration-count: 1 !important; }
+    }
   </style>
 </head>
 <body>
-  <header>
-    <h1>Holly</h1>
-    <p>Your household command centre</p>
+  <a class="skip-link" href="#main-content">Skip to dashboard</a>
+  <header class="app-header">
+    <a class="brand" href="/" aria-label="Holly home">
+      <span class="brand-mark" aria-hidden="true">H</span>
+      <span>
+        <span class="brand-name">Holly</span>
+        <span class="brand-note">Your household, gently organised</span>
+      </span>
+    </a>
+    <div class="header-status" id="connection-status" aria-live="polite">
+      <span class="status-dot unknown" aria-hidden="true"></span>
+      <span>Checking services</span>
+    </div>
   </header>
-  <main>
-    <section>
-      <h2>Household apps</h2>
-      <p id="api-status">Loading status...</p>
-      <ul id="agents">
-      </ul>
+
+  <main id="main-content">
+    <section class="hero" aria-labelledby="welcome-heading">
+      <div>
+        <p class="eyebrow" id="today-label">Your home at a glance</p>
+        <h1 id="welcome-heading">Welcome home.</h1>
+        <p class="hero-copy">One calm place for the people, documents, and little automations that keep your household moving.</p>
+      </div>
+      <div class="hero-summary">
+        <p class="hero-summary-label">Holly status</p>
+        <p class="hero-summary-value" id="hero-status">Getting the lay of the land…</p>
+        <p class="hero-summary-detail" id="hero-detail">Checking your household services now.</p>
+      </div>
     </section>
-    <section id="rag-chat">
-      <h2>Appliance manuals</h2>
-      <label for="rag-url">PDF URL</label>
-      <input id="rag-url" type="url" placeholder="https://example.com/manual.pdf">
-      <button id="rag-ingest" type="button">Index PDF</button>
-      <label for="rag-message">Ask a question</label>
-      <textarea id="rag-message" placeholder="How do I reset this appliance?"></textarea>
-      <button id="rag-send" type="button">Ask Holly</button>
-      <p id="rag-status" aria-live="polite"></p>
-      <div id="rag-answer"></div>
-      <ul id="rag-sources"></ul>
+
+    <div class="section-heading">
+      <div>
+        <p class="eyebrow">Live overview</p>
+        <h2>Everything that matters</h2>
+      </div>
+      <button class="text-button" id="refresh-status" type="button">Refresh status</button>
+    </div>
+
+    <section class="overview-grid" aria-label="System overview">
+      <article class="metric-card">
+        <div class="metric-top">
+          <span class="metric-icon" aria-hidden="true">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M4 12.5 9 17l11-11"/><path d="M12 3a9 9 0 1 0 9 9"/></svg>
+          </span>
+          <span class="badge unknown" id="core-badge">Checking</span>
+        </div>
+        <p class="metric-value" id="core-value">…</p>
+        <p class="metric-label">Core services</p>
+      </article>
+      <article class="metric-card">
+        <div class="metric-top">
+          <span class="metric-icon" aria-hidden="true">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="8" r="3"/><path d="M6 20c0-3.3 2.7-6 6-6s6 2.7 6 6M4 5.5v-2M3 4.5h2M20 19.5v-2M19 18.5h2"/></svg>
+          </span>
+          <span class="badge" id="agents-badge">Live registry</span>
+        </div>
+        <p class="metric-value" id="agent-count">…</p>
+        <p class="metric-label" id="agent-count-label">Registered agents</p>
+      </article>
+      <article class="metric-card">
+        <div class="metric-top">
+          <span class="metric-icon" aria-hidden="true">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M6 3h9l3 3v15H6z"/><path d="M14 3v4h4M9 11h6M9 15h6"/></svg>
+          </span>
+          <span class="badge unknown" id="documents-badge">Checking</span>
+        </div>
+        <p class="metric-value" id="document-count">…</p>
+        <p class="metric-label" id="document-count-label">Manuals indexed</p>
+      </article>
+    </section>
+
+    <section aria-labelledby="apps-heading">
+      <div class="section-heading">
+        <div>
+          <p class="eyebrow">Around the house</p>
+          <h2 id="apps-heading">Your household apps</h2>
+        </div>
+      </div>
+      <div class="apps-grid">
+        <article class="app-card">
+          <div class="app-card-header">
+            <span class="app-icon" aria-hidden="true">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M6 3h9l3 3v15H6z"/><path d="M14 3v4h4M9 11h6M9 15h6"/></svg>
+            </span>
+            <span class="badge unknown" id="manuals-badge">Checking</span>
+          </div>
+          <h3>Appliance manuals</h3>
+          <p>Index the paperwork, then ask practical questions without digging through drawers or bookmarks.</p>
+          <a class="app-card-link" href="#manuals">Open manual assistant <span aria-hidden="true">→</span></a>
+        </article>
+
+        <article class="app-card">
+          <div class="app-card-header">
+            <span class="app-icon" aria-hidden="true">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M5 8V5h3M16 5h3v3M19 16v3h-3M8 19H5v-3"/><path d="M8 12h8M12 8v8"/></svg>
+            </span>
+            <span class="badge" id="registry-badge">No agents yet</span>
+          </div>
+          <h3>Household services</h3>
+          <p id="registry-copy">Agents and household automations will appear here as they come online.</p>
+          <ul class="agents-list" id="agents">
+            <li class="empty-message is-loading">Loading the service registry…</li>
+          </ul>
+        </article>
+      </div>
+    </section>
+
+    <section class="section-heading" aria-labelledby="manuals-heading">
+      <div>
+        <p class="eyebrow">Ask the paperwork</p>
+        <h2 id="manuals-heading">Manual assistant</h2>
+        <p>Give Holly a public PDF manual, then ask it a question about your appliance.</p>
+      </div>
+    </section>
+
+    <section class="manuals-card" id="manuals" aria-label="Appliance manual assistant">
+      <div class="manuals-intro">
+        <span class="app-icon" aria-hidden="true">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M4 5.5C7 4 9.7 4.3 12 6v14c-2.3-1.7-5-2-8-.5zM20 5.5c-3-1.5-5.7-1.2-8 .5v14c2.3-1.7 5-2 8-.5z"/></svg>
+        </span>
+        <div>
+          <h2>Less searching. More knowing.</h2>
+          <p>Answers are grounded in manuals you have indexed and show the source page, so you can always check the original.</p>
+        </div>
+      </div>
+      <div class="manuals-workspace">
+        <form class="ingest-panel" id="ingest-form">
+          <span class="panel-number">01 · Add a manual</span>
+          <h3 class="panel-title">Index a PDF</h3>
+          <p class="panel-help">Paste a public, directly accessible PDF URL. Holly will process it in the background.</p>
+          <label for="rag-url">PDF web address</label>
+          <input id="rag-url" name="url" type="url" inputmode="url" autocomplete="url" placeholder="https://example.com/manual.pdf" required>
+          <button class="primary-button full-width" id="rag-ingest" type="submit">Index manual</button>
+          <p class="form-status" id="ingest-status" aria-live="polite"></p>
+        </form>
+
+        <form class="question-panel" id="chat-form">
+          <span class="panel-number">02 · Ask Holly</span>
+          <h3 class="panel-title">What would you like to know?</h3>
+          <p class="panel-help">Try including the appliance name, model, or the symptom you are seeing.</p>
+          <label for="rag-message">Your question</label>
+          <textarea id="rag-message" name="message" placeholder="How do I descale the coffee machine?" required></textarea>
+          <button class="primary-button full-width" id="rag-send" type="submit">Search the manuals</button>
+          <p class="form-status" id="rag-status" aria-live="polite"></p>
+          <div class="answer-shell" id="answer-shell" hidden>
+            <p class="answer-label">Holly's answer</p>
+            <p class="answer-text" id="rag-answer"></p>
+            <div id="sources-section" hidden>
+              <h4 class="sources-heading">Sources</h4>
+              <ul class="sources-list" id="rag-sources"></ul>
+            </div>
+          </div>
+        </form>
+      </div>
     </section>
   </main>
+
+  <footer>
+    <span>Holly · Household command centre</span>
+    <span id="last-updated">Status has not been checked yet.</span>
+  </footer>
+
   <script>
     if ('serviceWorker' in navigator) navigator.serviceWorker.register('/sw.js');
 
-    async function loadStatus() {
-      const statusText = document.querySelector('#api-status');
-      const agentList = document.querySelector('#agents');
-      try {
-        const [healthResponse, statusResponse, agentsResponse] = await Promise.all([
-          fetch('/api/health'), fetch('/api/status'), fetch('/api/agents')
-        ]);
-        if (!healthResponse.ok || !statusResponse.ok || !agentsResponse.ok) throw new Error('API unavailable');
-        const health = await healthResponse.json();
-        const summary = await statusResponse.json();
-        const agents = await agentsResponse.json();
-        statusText.textContent = `${health.status === 'ok' ? 'Core API healthy' : 'Core API degraded'} · ${summary.total} registered agent${summary.total === 1 ? '' : 's'}`;
-        agentList.replaceChildren();
-        if (agents.length === 0) {
-          const item = document.createElement('li');
-          item.textContent = 'No agents registered';
-          agentList.append(item);
-        } else {
-          for (const agent of agents) {
-            const item = document.createElement('li');
-            item.textContent = `${agent.name}: ${agent.status}${agent.detail ? ` — ${agent.detail}` : ''}`;
-            agentList.append(item);
-          }
-        }
-      } catch (_error) {
-        statusText.textContent = 'Core API unavailable';
-        agentList.replaceChildren();
-      }
+    const $ = (selector) => document.querySelector(selector);
+    const badgeLabels = {healthy: 'Healthy', degraded: 'Attention', offline: 'Offline', unknown: 'Unknown'};
+
+    function setBadge(element, state) {
+      element.className = `badge ${state}`;
+      element.textContent = badgeLabels[state] || state;
     }
 
-    loadStatus();
+    function setConnection(state, label) {
+      const container = $('#connection-status');
+      container.querySelector('.status-dot').className = `status-dot ${state}`;
+      container.querySelector('span:last-child').textContent = label;
+    }
 
-    document.querySelector('#rag-ingest').addEventListener('click', async () => {
-      const status = document.querySelector('#rag-status');
-      const url = document.querySelector('#rag-url').value.trim();
+    async function readJson(result) {
+      if (result.status !== 'fulfilled' || !result.value.ok) throw new Error('Service unavailable');
+      return result.value.json();
+    }
+
+    function renderAgents(agents) {
+      const list = $('#agents');
+      list.replaceChildren();
+      if (!agents.length) {
+        const item = document.createElement('li');
+        item.className = 'empty-message';
+        item.textContent = 'No agents are registered yet. Holly is ready when you are.';
+        list.append(item);
+        $('#registry-copy').textContent = 'Agents and household automations will appear here as they come online.';
+        setBadge($('#registry-badge'), 'unknown');
+        $('#registry-badge').textContent = 'Ready for apps';
+        return;
+      }
+
+      const sorted = [...agents].sort((a, b) => Number(a.status !== 'healthy') - Number(b.status !== 'healthy') || a.name.localeCompare(b.name));
+      for (const agent of sorted) {
+        const item = document.createElement('li');
+        item.className = 'agent-row';
+        const details = document.createElement('span');
+        const name = document.createElement('span');
+        name.className = 'agent-name';
+        name.textContent = agent.name;
+        details.append(name);
+        if (agent.detail) {
+          const detail = document.createElement('span');
+          detail.className = 'agent-detail';
+          detail.textContent = agent.detail;
+          details.append(detail);
+        }
+        const badge = document.createElement('span');
+        badge.className = `badge ${agent.status}`;
+        badge.textContent = badgeLabels[agent.status] || agent.status;
+        item.append(details, badge);
+        list.append(item);
+      }
+      const healthy = agents.filter((agent) => agent.status === 'healthy').length;
+      const state = healthy === agents.length ? 'healthy' : healthy === 0 ? 'offline' : 'degraded';
+      setBadge($('#registry-badge'), state);
+      $('#registry-copy').textContent = `${healthy} of ${agents.length} household service${agents.length === 1 ? '' : 's'} reporting healthy.`;
+    }
+
+    async function loadStatus() {
+      const refresh = $('#refresh-status');
+      refresh.disabled = true;
+      refresh.textContent = 'Refreshing…';
+      setConnection('unknown', 'Checking services');
+
+      const results = await Promise.allSettled([
+        fetch('/api/health'),
+        fetch('/api/status'),
+        fetch('/api/agents'),
+        fetch('/rag/health'),
+        fetch('/rag/documents')
+      ]);
+      const [healthResult, summaryResult, agentsResult, ragResult, documentsResult] = results;
+
+      let coreAvailable = false;
+      let agents = [];
+      try {
+        const [health, summary, registry] = await Promise.all([
+          readJson(healthResult), readJson(summaryResult), readJson(agentsResult)
+        ]);
+        coreAvailable = true;
+        agents = registry;
+        const state = health.status === 'ok' ? 'healthy' : 'degraded';
+        setBadge($('#core-badge'), state);
+        $('#core-value').textContent = health.status === 'ok' ? 'All good' : 'Attention';
+        setBadge($('#agents-badge'), agents.length ? 'healthy' : 'unknown');
+        $('#agents-badge').textContent = agents.length ? 'Live registry' : 'Ready for apps';
+        $('#agent-count').textContent = summary.total;
+        $('#agent-count-label').textContent = `Registered agent${summary.total === 1 ? '' : 's'}`;
+        renderAgents(agents);
+      } catch (_error) {
+        setBadge($('#core-badge'), 'offline');
+        $('#core-value').textContent = 'Offline';
+        setBadge($('#agents-badge'), 'offline');
+        $('#agents-badge').textContent = 'Unavailable';
+        $('#agent-count').textContent = '—';
+        $('#agent-count-label').textContent = 'Agent registry unavailable';
+        $('#registry-badge').className = 'badge offline';
+        $('#registry-badge').textContent = 'Offline';
+        $('#registry-copy').textContent = 'The service registry could not be reached.';
+        $('#agents').innerHTML = '<li class="empty-message">Holly will reconnect automatically the next time status is refreshed.</li>';
+      }
+
+      let ragAvailable = false;
+      try {
+        const rag = await readJson(ragResult);
+        ragAvailable = true;
+        const state = rag.status === 'ok' ? 'healthy' : 'degraded';
+        setBadge($('#manuals-badge'), state);
+        setBadge($('#documents-badge'), state);
+        $('#documents-badge').textContent = state === 'healthy' ? 'Ready to ask' : 'Attention';
+      } catch (_error) {
+        setBadge($('#manuals-badge'), 'offline');
+        setBadge($('#documents-badge'), 'offline');
+      }
+
+      try {
+        const documents = await readJson(documentsResult);
+        $('#document-count').textContent = documents.length;
+        $('#document-count-label').textContent = `Manual${documents.length === 1 ? '' : 's'} indexed`;
+      } catch (_error) {
+        $('#document-count').textContent = ragAvailable ? '0' : '—';
+        $('#document-count-label').textContent = ragAvailable ? 'Manuals indexed' : 'Manual library unavailable';
+      }
+
+      if (coreAvailable && ragAvailable) {
+        setConnection('healthy', 'All services online');
+        $('#hero-status').textContent = agents.length ? 'Everything is in view.' : 'A quiet, healthy home.';
+        $('#hero-detail').textContent = agents.length
+          ? `${agents.length} household service${agents.length === 1 ? '' : 's'} connected and the manual assistant is ready.`
+          : 'Your core services and manual assistant are ready for the household.';
+      } else if (coreAvailable || ragAvailable) {
+        setConnection('degraded', 'Some services need attention');
+        $('#hero-status').textContent = 'Part of Holly needs attention.';
+        $('#hero-detail').textContent = coreAvailable ? 'Core services are online, but the manual assistant is unavailable.' : 'The manual assistant is online, but the household registry is unavailable.';
+      } else {
+        setConnection('offline', 'Services unavailable');
+        $('#hero-status').textContent = 'Holly is reconnecting.';
+        $('#hero-detail').textContent = 'The dashboard is available, but the household services could not be reached.';
+      }
+      $('#last-updated').textContent = `Updated ${new Intl.DateTimeFormat(undefined, {hour: 'numeric', minute: '2-digit'}).format(new Date())}`;
+      refresh.disabled = false;
+      refresh.textContent = 'Refresh status';
+    }
+
+    function setFormStatus(element, message, type = '') {
+      element.textContent = message;
+      element.className = `form-status${type ? ` ${type}` : ''}`;
+    }
+
+    $('#refresh-status').addEventListener('click', loadStatus);
+    $('#ingest-form').addEventListener('submit', async (event) => {
+      event.preventDefault();
+      const button = $('#rag-ingest');
+      const status = $('#ingest-status');
+      const url = $('#rag-url').value.trim();
       if (!url) return;
-      status.textContent = 'Starting PDF ingestion...';
+      button.disabled = true;
+      button.textContent = 'Indexing…';
+      setFormStatus(status, 'Sending the manual to Holly…');
       try {
         const response = await fetch('/rag/ingest', {
           method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify({url})
         });
-        if (!response.ok) throw new Error(await response.text());
-        status.textContent = 'PDF accepted; indexing in the background.';
-      } catch (error) {
-        status.textContent = 'Could not start ingestion.';
+        if (!response.ok) throw new Error('Ingestion failed');
+        setFormStatus(status, 'Manual accepted. Holly is indexing it in the background.', 'success');
+        $('#rag-url').value = '';
+        window.setTimeout(loadStatus, 2000);
+      } catch (_error) {
+        setFormStatus(status, 'Holly could not accept that PDF. Check that it is a public PDF URL and try again.', 'error');
+      } finally {
+        button.disabled = false;
+        button.textContent = 'Index manual';
       }
     });
 
-    document.querySelector('#rag-send').addEventListener('click', async () => {
-      const status = document.querySelector('#rag-status');
-      const answer = document.querySelector('#rag-answer');
-      const sources = document.querySelector('#rag-sources');
-      const message = document.querySelector('#rag-message').value.trim();
+    $('#chat-form').addEventListener('submit', async (event) => {
+      event.preventDefault();
+      const button = $('#rag-send');
+      const status = $('#rag-status');
+      const answerShell = $('#answer-shell');
+      const message = $('#rag-message').value.trim();
       if (!message) return;
-      status.textContent = 'Searching the manuals...';
-      answer.textContent = '';
-      sources.replaceChildren();
+      button.disabled = true;
+      button.textContent = 'Searching…';
+      setFormStatus(status, 'Searching the indexed manuals…');
+      answerShell.hidden = true;
+      $('#rag-sources').replaceChildren();
       try {
         const response = await fetch('/rag/chat', {
           method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify({message})
         });
-        if (!response.ok) throw new Error(await response.text());
+        if (!response.ok) throw new Error('Search failed');
         const result = await response.json();
-        answer.textContent = result.answer;
-        status.textContent = result.grounded ? 'Answer grounded in indexed documents.' : 'No reliable grounding found.';
-        for (const source of result.sources) {
+        $('#rag-answer').textContent = result.answer;
+        answerShell.hidden = false;
+        setFormStatus(status, result.grounded ? 'Grounded in indexed documents.' : 'No reliable manual evidence found yet.', result.grounded ? 'success' : '');
+        const sources = Array.isArray(result.sources) ? result.sources : [];
+        $('#sources-section').hidden = sources.length === 0;
+        for (const source of sources) {
           const item = document.createElement('li');
-          item.textContent = `${source.url} — page ${source.page}`;
-          sources.append(item);
+          const link = document.createElement('a');
+          link.href = source.url;
+          link.target = '_blank';
+          link.rel = 'noreferrer';
+          link.textContent = `Page ${source.page} · ${source.url}`;
+          item.append(link);
+          $('#rag-sources').append(item);
         }
-      } catch (error) {
-        status.textContent = 'RAG service unavailable.';
+      } catch (_error) {
+        setFormStatus(status, 'The manual assistant is unavailable right now. Please try again shortly.', 'error');
+      } finally {
+        button.disabled = false;
+        button.textContent = 'Search the manuals';
       }
     });
+
+    const now = new Date();
+    const hour = now.getHours();
+    $('#welcome-heading').textContent = hour < 12 ? 'Good morning, home.' : hour < 18 ? 'Good afternoon, home.' : 'Good evening, home.';
+    $('#today-label').textContent = new Intl.DateTimeFormat(undefined, {weekday: 'long', day: 'numeric', month: 'long'}).format(now);
+    window.addEventListener('online', loadStatus);
+    loadStatus();
   </script>
 </body>
 </html>
