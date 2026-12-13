@@ -25,11 +25,45 @@
   <main>
     <section>
       <h2>Household apps</h2>
-      <p>Your apps will appear here as you add them.</p>
+      <p id="api-status">Loading status...</p>
+      <ul id="agents">
+      </ul>
     </section>
   </main>
   <script>
     if ('serviceWorker' in navigator) navigator.serviceWorker.register('/sw.js');
+
+    async function loadStatus() {
+      const statusText = document.querySelector('#api-status');
+      const agentList = document.querySelector('#agents');
+      try {
+        const [healthResponse, statusResponse, agentsResponse] = await Promise.all([
+          fetch('/api/health'), fetch('/api/status'), fetch('/api/agents')
+        ]);
+        if (!healthResponse.ok || !statusResponse.ok || !agentsResponse.ok) throw new Error('API unavailable');
+        const health = await healthResponse.json();
+        const summary = await statusResponse.json();
+        const agents = await agentsResponse.json();
+        statusText.textContent = `${health.status === 'ok' ? 'Core API healthy' : 'Core API degraded'} · ${summary.total} registered agent${summary.total === 1 ? '' : 's'}`;
+        agentList.replaceChildren();
+        if (agents.length === 0) {
+          const item = document.createElement('li');
+          item.textContent = 'No agents registered';
+          agentList.append(item);
+        } else {
+          for (const agent of agents) {
+            const item = document.createElement('li');
+            item.textContent = `${agent.name}: ${agent.status}${agent.detail ? ` — ${agent.detail}` : ''}`;
+            agentList.append(item);
+          }
+        }
+      } catch (_error) {
+        statusText.textContent = 'Core API unavailable';
+        agentList.replaceChildren();
+      }
+    }
+
+    loadStatus();
   </script>
 </body>
 </html>
