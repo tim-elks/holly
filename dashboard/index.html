@@ -44,7 +44,7 @@
       font-size: 1rem;
       line-height: 1.55;
     }
-    button, input, textarea { font: inherit; }
+    button, input, textarea, select { font: inherit; }
     button, a { -webkit-tap-highlight-color: transparent; }
     a { color: inherit; }
     button { cursor: pointer; }
@@ -244,8 +244,21 @@
     .panel-number { display: block; margin-bottom: .75rem; color: var(--berry); font-size: .72rem; font-weight: 850; letter-spacing: .12em; text-transform: uppercase; }
     .panel-title { margin-bottom: .35rem; font-size: 1.05rem; }
     .panel-help { margin-bottom: 1.25rem; color: var(--ink-soft); font-size: .85rem; }
+    .field-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1rem; }
+    .field-grid .wide { grid-column: 1 / -1; }
+    .field { margin-bottom: 1rem; }
+    .field-note { display: block; margin-top: .3rem; color: var(--ink-soft); font-size: .72rem; }
     label { display: block; margin-bottom: .4rem; font-size: .82rem; font-weight: 800; }
-    input, textarea {
+    .catalogue { margin-top: 1.5rem; padding-top: 1.25rem; border-top: 1px solid var(--line); }
+    .catalogue h4 { margin-bottom: .75rem; font-size: .86rem; }
+    .catalogue-list { display: grid; gap: .65rem; margin: 0; padding: 0; list-style: none; }
+    .catalogue-item { padding: .8rem; border: 1px solid var(--line); border-radius: .8rem; background: white; }
+    .catalogue-title { display: block; font-size: .8rem; font-weight: 800; }
+    .catalogue-meta { display: block; margin-top: .15rem; color: var(--ink-soft); font-size: .72rem; }
+    .catalogue-action { margin-top: .5rem; border: 0; background: transparent; color: var(--berry); padding: 0; font-size: .73rem; font-weight: 800; }
+    .clarification-choices { display: flex; flex-wrap: wrap; gap: .55rem; margin-top: 1rem; }
+    .choice-button { border: 1px solid var(--green); border-radius: 999px; padding: .55rem .8rem; background: var(--green-soft); color: var(--green-dark); font-size: .8rem; font-weight: 750; }
+    input, textarea, select {
       width: 100%;
       border: 1px solid #cfcabd;
       border-radius: .8rem;
@@ -253,10 +266,11 @@
       color: var(--ink);
       transition: border-color .16s ease, box-shadow .16s ease;
     }
-    input { min-height: 3rem; padding: .7rem .85rem; }
+    input, select { min-height: 3rem; padding: .7rem .85rem; }
+    select { cursor: pointer; }
     textarea { min-height: 8.5rem; resize: vertical; padding: .85rem; }
-    input:hover, textarea:hover { border-color: #afa99b; }
-    input:focus, textarea:focus { border-color: var(--green); outline: none; box-shadow: 0 0 0 4px rgb(23 107 87 / 11%); }
+    input:hover, textarea:hover, select:hover { border-color: #afa99b; }
+    input:focus, textarea:focus, select:focus { border-color: var(--green); outline: none; box-shadow: 0 0 0 4px rgb(23 107 87 / 11%); }
     ::placeholder { color: #92978f; }
     .primary-button {
       display: inline-flex;
@@ -306,6 +320,8 @@
       .overview-grid { grid-template-columns: 1fr; }
       .metric-card:first-child { grid-column: auto; }
       .section-heading { align-items: start; }
+      .field-grid { grid-template-columns: 1fr; }
+      .field-grid .wide { grid-column: auto; }
       .section-heading .text-button { flex: 0 0 auto; }
       footer { flex-direction: column; gap: .25rem; }
     }
@@ -444,11 +460,50 @@
         <form class="ingest-panel" id="ingest-form">
           <span class="panel-number">01 · Add a manual</span>
           <h3 class="panel-title">Index a PDF</h3>
-          <p class="panel-help">Paste a public, directly accessible PDF URL. Holly will process it in the background.</p>
-          <label for="rag-url">PDF web address</label>
-          <input id="rag-url" name="url" type="url" inputmode="url" autocomplete="url" placeholder="https://example.com/manual.pdf" required>
+          <p class="panel-help">Paste a public, directly accessible PDF URL and tell Holly which appliance it belongs to. This metadata keeps similar instructions from different appliances apart.</p>
+          <div class="field-grid">
+            <div class="field wide">
+              <label for="rag-url">PDF web address</label>
+              <input id="rag-url" name="url" type="url" inputmode="url" autocomplete="url" placeholder="https://example.com/manual.pdf" required>
+            </div>
+            <div class="field">
+              <label for="appliance-type">Appliance type</label>
+              <select id="appliance-type" name="appliance_type" required>
+                <option value="">Choose an appliance</option>
+                <option value="dishwasher">Dishwasher</option>
+                <option value="washer_dryer">Washer dryer</option>
+                <option value="washing_machine">Washing machine</option>
+                <option value="tumble_dryer">Tumble dryer</option>
+                <option value="fridge_freezer">Fridge freezer</option>
+                <option value="oven">Oven</option>
+                <option value="hob">Hob</option>
+                <option value="microwave">Microwave</option>
+                <option value="coffee_machine">Coffee machine</option>
+                <option value="other">Other</option>
+              </select>
+            </div>
+            <div class="field">
+              <label for="manufacturer">Manufacturer</label>
+              <input id="manufacturer" name="manufacturer" type="text" autocomplete="organization" placeholder="e.g. Bosch" maxlength="100" required>
+            </div>
+            <div class="field">
+              <label for="model">Model <span aria-hidden="true">·</span> optional</label>
+              <input id="model" name="model" type="text" placeholder="e.g. SMV4ECX28G" maxlength="100">
+              <span class="field-note">Recommended when the manufacturer has similar ranges.</span>
+            </div>
+            <div class="field">
+              <label for="manual-title">Manual name <span aria-hidden="true">·</span> optional</label>
+              <input id="manual-title" name="title" type="text" placeholder="e.g. Installation and use" maxlength="250">
+            </div>
+          </div>
           <button class="primary-button full-width" id="rag-ingest" type="submit">Index manual</button>
           <p class="form-status" id="ingest-status" aria-live="polite"></p>
+          <div class="catalogue">
+            <h4>Indexed manuals</h4>
+            <ul class="catalogue-list" id="manual-catalogue">
+              <li class="empty-message is-loading">Loading manuals…</li>
+            </ul>
+          </div>
         </form>
 
         <form class="question-panel" id="chat-form">
@@ -459,6 +514,7 @@
           <textarea id="rag-message" name="message" placeholder="How do I descale the coffee machine?" required></textarea>
           <button class="primary-button full-width" id="rag-send" type="submit">Search the manuals</button>
           <p class="form-status" id="rag-status" aria-live="polite"></p>
+          <div class="clarification-choices" id="rag-choices" aria-label="Matching appliances" hidden></div>
           <div class="answer-shell" id="answer-shell" hidden>
             <p class="answer-label">Holly's answer</p>
             <p class="answer-text" id="rag-answer"></p>
@@ -481,6 +537,7 @@
     if ('serviceWorker' in navigator) navigator.serviceWorker.register('/sw.js');
 
     const $ = (selector) => document.querySelector(selector);
+    let manualDocuments = [];
     const badgeLabels = {healthy: 'Healthy', degraded: 'Attention', offline: 'Offline', unknown: 'Unknown'};
 
     function setBadge(element, state) {
@@ -492,6 +549,54 @@
       const container = $('#connection-status');
       container.querySelector('.status-dot').className = `status-dot ${state}`;
       container.querySelector('span:last-child').textContent = label;
+    }
+
+    function displayAppliance(value) {
+      return (value || 'unknown appliance').replaceAll('_', ' ');
+    }
+
+    function renderCatalogue(documents) {
+      manualDocuments = documents;
+      const list = $('#manual-catalogue');
+      list.replaceChildren();
+      if (!documents.length) {
+        const item = document.createElement('li');
+        item.className = 'empty-message';
+        item.textContent = 'No manuals indexed yet.';
+        list.append(item);
+        return;
+      }
+      for (const document of documents) {
+        const item = document.createElement('li');
+        item.className = 'catalogue-item';
+        const title = document.createElement('span');
+        title.className = 'catalogue-title';
+        title.textContent = document.title || `${document.manufacturer || 'Unknown'} ${displayAppliance(document.appliance_type)}`;
+        const meta = document.createElement('span');
+        meta.className = 'catalogue-meta';
+        const model = document.model ? ` · ${document.model}` : '';
+        meta.textContent = document.needs_metadata
+          ? 'Needs appliance metadata before Holly can route questions reliably.'
+          : `${document.manufacturer} ${displayAppliance(document.appliance_type)}${model} · ${document.status}`;
+        item.append(title, meta);
+        if (document.needs_metadata) {
+          const button = document.createElement('button');
+          button.className = 'catalogue-action';
+          button.type = 'button';
+          button.textContent = 'Add metadata';
+          button.addEventListener('click', () => {
+            $('#rag-url').value = document.source_url;
+            $('#appliance-type').value = document.appliance_type === 'unknown' ? '' : document.appliance_type;
+            $('#manufacturer').value = document.manufacturer || '';
+            $('#model').value = document.model || '';
+            $('#manual-title').value = document.title || '';
+            $('#rag-url').focus();
+            setFormStatus($('#ingest-status'), 'Complete the appliance details, then select Index manual to reindex this document.');
+          });
+          item.append(button);
+        }
+        list.append(item);
+      }
     }
 
     async function readJson(result) {
@@ -599,11 +704,14 @@
 
       try {
         const documents = await readJson(documentsResult);
-        $('#document-count').textContent = documents.length;
-        $('#document-count-label').textContent = `Manual${documents.length === 1 ? '' : 's'} indexed`;
+        const indexed = documents.filter((document) => document.status === 'indexed').length;
+        $('#document-count').textContent = indexed;
+        $('#document-count-label').textContent = `Manual${indexed === 1 ? '' : 's'} indexed`;
+        renderCatalogue(documents);
       } catch (_error) {
         $('#document-count').textContent = ragAvailable ? '0' : '—';
         $('#document-count-label').textContent = ragAvailable ? 'Manuals indexed' : 'Manual library unavailable';
+        $('#manual-catalogue').innerHTML = '<li class="empty-message">The manual catalogue is unavailable.</li>';
       }
 
       if (coreAvailable && ragAvailable) {
@@ -637,13 +745,26 @@
       const button = $('#rag-ingest');
       const status = $('#ingest-status');
       const url = $('#rag-url').value.trim();
-      if (!url) return;
+      const applianceType = $('#appliance-type').value;
+      const manufacturer = $('#manufacturer').value.trim();
+      const model = $('#model').value.trim();
+      const title = $('#manual-title').value.trim();
+      if (!url || !applianceType || !manufacturer) return;
       button.disabled = true;
       button.textContent = 'Indexing…';
       setFormStatus(status, 'Sending the manual to Holly…');
       try {
-        const response = await fetch('/rag/ingest', {
-          method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify({url})
+        const existing = manualDocuments.some((document) => document.source_url === url);
+        const response = await fetch(existing ? '/rag/documents' : '/rag/ingest', {
+          method: existing ? 'PATCH' : 'POST',
+          headers: {'Content-Type': 'application/json'},
+          body: JSON.stringify({
+            url,
+            appliance_type: applianceType,
+            manufacturer,
+            model: model || null,
+            title: title || null
+          })
         });
         if (!response.ok) throw new Error('Ingestion failed');
         setFormStatus(status, 'Manual accepted. Holly is indexing it in the background.', 'success');
@@ -657,27 +778,46 @@
       }
     });
 
-    $('#chat-form').addEventListener('submit', async (event) => {
-      event.preventDefault();
+    async function askQuestion(sourceUrl = null) {
       const button = $('#rag-send');
       const status = $('#rag-status');
       const answerShell = $('#answer-shell');
+      const choices = $('#rag-choices');
       const message = $('#rag-message').value.trim();
       if (!message) return;
       button.disabled = true;
       button.textContent = 'Searching…';
       setFormStatus(status, 'Searching the indexed manuals…');
       answerShell.hidden = true;
+      choices.hidden = true;
+      choices.replaceChildren();
       $('#rag-sources').replaceChildren();
       try {
+        const body = {message};
+        if (sourceUrl) body.source_url = sourceUrl;
         const response = await fetch('/rag/chat', {
-          method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify({message})
+          method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify(body)
         });
         if (!response.ok) throw new Error('Search failed');
         const result = await response.json();
         $('#rag-answer').textContent = result.answer;
-        answerShell.hidden = false;
-        setFormStatus(status, result.grounded ? 'Grounded in indexed documents.' : 'No reliable manual evidence found yet.', result.grounded ? 'success' : '');
+        answerShell.hidden = !result.answer;
+        setFormStatus(
+          status,
+          result.clarification ? 'Choose the appliance that matches your question.' : result.grounded ? 'Grounded in indexed documents.' : 'No reliable manual evidence found yet.',
+          result.grounded ? 'success' : ''
+        );
+        if (result.clarification && Array.isArray(result.choices)) {
+          choices.hidden = false;
+          for (const choice of result.choices) {
+            const choiceButton = document.createElement('button');
+            choiceButton.type = 'button';
+            choiceButton.className = 'choice-button';
+            choiceButton.textContent = choice.label;
+            choiceButton.addEventListener('click', () => askQuestion(choice.source_url));
+            choices.append(choiceButton);
+          }
+        }
         const sources = Array.isArray(result.sources) ? result.sources : [];
         $('#sources-section').hidden = sources.length === 0;
         for (const source of sources) {
@@ -686,7 +826,8 @@
           link.href = source.url;
           link.target = '_blank';
           link.rel = 'noreferrer';
-          link.textContent = `Page ${source.page} · ${source.url}`;
+          const appliance = [source.manufacturer, displayAppliance(source.appliance_type), source.model].filter(Boolean).join(' ');
+          link.textContent = `${appliance ? `${appliance} · ` : ''}Page ${source.page}`;
           item.append(link);
           $('#rag-sources').append(item);
         }
@@ -696,6 +837,11 @@
         button.disabled = false;
         button.textContent = 'Search the manuals';
       }
+    }
+
+    $('#chat-form').addEventListener('submit', (event) => {
+      event.preventDefault();
+      askQuestion();
     });
 
     const now = new Date();

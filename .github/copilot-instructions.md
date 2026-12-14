@@ -28,6 +28,7 @@ Holly is a private, self-hosted household dashboard.
 - Keep `compose.yaml`, CI allowlists, and deployment choices consistent.
 - Avoid adding LLM queues or agent infrastructure until durability, retries, cancellation, monitoring, and spend limits exist.
 - The server will be a linux machine with 16GB RAM and a Titan X Nvidia GPU with 12GB VRAM
+- Prefer pydantic schemas where possible for request/response validation and documentation. Use `BaseModel` for complex objects and `Field` for field-level validation. Use ENUMS instead of Literals.
 
 ## Validation
 - API: `cd api && uv sync --locked && uv run pytest -q`
