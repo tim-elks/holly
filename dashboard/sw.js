@@ -1,4 +1,4 @@
-const CACHE = 'holly-shell-v1';
+const CACHE = 'holly-shell-v4';
 const SHELL = ['/', '/manifest.webmanifest', '/icons/icon-192.png'];
 
 self.addEventListener('install', (event) => {

@@ -24,6 +24,42 @@ services:
     mem_limit: 256m
     cpus: 1.0
 
+  rag:
+    build: ./rag
+    restart: unless-stopped
+    environment:
+      HOLLY_RAG_DATA: /data
+      AWS_REGION: ${AWS_REGION:-eu-west-2}
+      AWS_ACCESS_KEY_ID: ${AWS_ACCESS_KEY_ID:-}
+      AWS_SECRET_ACCESS_KEY: ${AWS_SECRET_ACCESS_KEY:-}
+      AWS_SESSION_TOKEN: ${AWS_SESSION_TOKEN:-}
+      BEDROCK_EMBED_MODEL: ${BEDROCK_EMBED_MODEL:-amazon.titan-embed-text-v2:0}
+      BEDROCK_CHAT_MODEL: ${BEDROCK_CHAT_MODEL:-amazon.nova-lite-v1:0}
+      HOLLY_RAG_MAX_PDF_BYTES: ${HOLLY_RAG_MAX_PDF_BYTES:-52428800}
+      HOLLY_RAG_CHUNK_SIZE: ${HOLLY_RAG_CHUNK_SIZE:-1200}
+      HOLLY_RAG_CHUNK_OVERLAP: ${HOLLY_RAG_CHUNK_OVERLAP:-150}
+      TELEGRAM_BOT_TOKEN: ${TELEGRAM_BOT_TOKEN:-}
+      TELEGRAM_ALLOWED_USER_IDS: ${TELEGRAM_ALLOWED_USER_IDS:-}
+      UV_CACHE_DIR: /tmp/uv-cache
+    volumes:
+      - rag-data:/data
+    expose:
+      - "8080"
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8080/health', timeout=2)"]
+      interval: 10s
+      timeout: 3s
+      retries: 10
+    read_only: true
+    tmpfs:
+      - /tmp
+    cap_drop:
+      - ALL
+    security_opt:
+      - no-new-privileges:true
+    mem_limit: 1g
+    cpus: 1.5
+
   dashboard:
     build: ./dashboard
     restart: unless-stopped
@@ -43,6 +79,9 @@ services:
     depends_on:
       api:
         condition: service_healthy
+      rag:
+        condition: service_healthy
 
 volumes:
   api-data:
+  rag-data:
